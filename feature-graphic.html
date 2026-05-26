@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Snake Game – Feature Graphic Generator</title>
+<style>
+  body { margin: 0; background: #111; display: flex; flex-direction: column; align-items: center; padding: 20px; gap: 16px; font-family: sans-serif; }
+  canvas { display: block; border: 1px solid #333; }
+  button { padding: 10px 24px; background: #39FF14; color: #0D0D1A; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; font-size: 16px; }
+  button:hover { background: #5fff3a; }
+  p { color: #aaa; margin: 0; font-size: 13px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1024" height="500"></canvas>
+<button onclick="download()">Download PNG</button>
+<p>1024 × 500 px · PNG · Ready for Google Play</p>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const W = 1024, H = 500;
+
+const BG      = '#0D0D1A';
+const GREEN   = '#39FF14';
+const GREEN2  = '#2BC410';
+const DIM     = '#1a2a0a';
+const GRID_C  = '#0f1f07';
+const APPLE   = '#FF3B3B';
+const APPLE2  = '#cc1a1a';
+const WHITE   = '#FFFFFF';
+const SUBTEXT = '#7fff50';
+
+function draw() {
+  // ── Background ──
+  ctx.fillStyle = BG;
+  ctx.fillRect(0, 0, W, H);
+
+  // ── Grid dots ──
+  ctx.fillStyle = '#ffffff08';
+  const gs = 28;
+  for (let x = gs; x < W; x += gs)
+    for (let y = gs; y < H; y += gs) {
+      ctx.beginPath();
+      ctx.arc(x, y, 1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+  // ── Left panel: game board ──
+  const boardX = 44, boardY = 44, boardW = 340, boardH = 412;
+  const cell = 28, cols = Math.floor(boardW / cell), rows = Math.floor(boardH / cell);
+
+  // Board bg with glow
+  ctx.save();
+  ctx.shadowColor = GREEN;
+  ctx.shadowBlur = 32;
+  ctx.strokeStyle = GREEN + '55';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(boardX, boardY, boardW, boardH);
+  ctx.restore();
+
+  ctx.fillStyle = '#080f04';
+  ctx.fillRect(boardX, boardY, boardW, boardH);
+
+  // Grid lines
+  ctx.strokeStyle = GRID_C;
+  ctx.lineWidth = 0.5;
+  for (let c = 0; c <= cols; c++) {
+    ctx.beginPath(); ctx.moveTo(boardX + c * cell, boardY); ctx.lineTo(boardX + c * cell, boardY + boardH); ctx.stroke();
+  }
+  for (let r = 0; r <= rows; r++) {
+    ctx.beginPath(); ctx.moveTo(boardX, boardY + r * cell); ctx.lineTo(boardX + boardW, boardY + r * cell); ctx.stroke();
+  }
+
+  // Snake body (S-curve path)
+  const snake = [
+    [6,2],[5,2],[4,2],[3,2],[2,2],[2,3],[2,4],[2,5],[3,5],[4,5],[5,5],[6,5],[7,5],[8,5],[9,5],[9,6],[9,7],[9,8],[8,8],[7,8],[6,8],[5,8],[4,8],[3,8],[3,9],[3,10],[3,11],[4,11],[5,11],[6,11],[7,11],[8,11],[9,11],[10,11],[11,11]
+  ];
+
+  snake.forEach(([c, r], i) => {
+    const px = boardX + c * cell + 2, py = boardY + r * cell + 2;
+    const sz = cell - 4;
+    const t = i / snake.length;
+    const alpha = Math.round((0.45 + 0.55 * (1 - t)) * 255).toString(16).padStart(2, '0');
+
+    // glow on head
+    if (i === 0) {
+      ctx.save();
+      ctx.shadowColor = GREEN;
+      ctx.shadowBlur = 18;
+    }
+
+    const grad = ctx.createLinearGradient(px, py, px + sz, py + sz);
+    grad.addColorStop(0, i === 0 ? GREEN : GREEN2);
+    grad.addColorStop(1, i === 0 ? GREEN2 : DIM);
+
+    ctx.fillStyle = i < 4 ? grad : GREEN2 + alpha;
+    roundRect(ctx, px, py, sz, sz, 5);
+    ctx.fill();
+
+    if (i === 0) ctx.restore();
+  });
+
+  // Snake eyes
+  const [hc, hr] = snake[0];
+  const hx = boardX + hc * cell + cell / 2, hy = boardY + hr * cell + cell / 2;
+  ctx.fillStyle = BG;
+  ctx.beginPath(); ctx.arc(hx - 4, hy - 3, 3, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(hx + 4, hy - 3, 3, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = WHITE;
+  ctx.beginPath(); ctx.arc(hx - 4, hy - 3, 1.5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(hx + 4, hy - 3, 1.5, 0, Math.PI * 2); ctx.fill();
+
+  // Apple
+  const apple = [10, 2];
+  const ax = boardX + apple[0] * cell + 3, ay = boardY + apple[1] * cell + 3, as = cell - 6;
+  ctx.save();
+  ctx.shadowColor = APPLE;
+  ctx.shadowBlur = 16;
+  const ag = ctx.createRadialGradient(ax + as*0.35, ay + as*0.3, 1, ax + as/2, ay + as/2, as * 0.7);
+  ag.addColorStop(0, '#ff7c7c');
+  ag.addColorStop(1, APPLE2);
+  ctx.fillStyle = ag;
+  ctx.beginPath(); ctx.arc(ax + as/2, ay + as/2, as/2, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  // apple stem
+  ctx.strokeStyle = GREEN2;
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(ax + as/2, ay + 2); ctx.lineTo(ax + as/2 + 4, ay - 3); ctx.stroke();
+
+  // Score HUD
+  ctx.fillStyle = '#ffffff12';
+  roundRect(ctx, boardX, boardY - 30, boardW, 26, 4);
+  ctx.fill();
+  ctx.fillStyle = GREEN;
+  ctx.font = 'bold 13px monospace';
+  ctx.fillText('SCORE', boardX + 8, boardY - 12);
+  ctx.fillStyle = WHITE;
+  ctx.fillText('350', boardX + 65, boardY - 12);
+  ctx.fillStyle = GREEN;
+  ctx.fillText('HIGH SCORE', boardX + 130, boardY - 12);
+  ctx.fillStyle = WHITE;
+  ctx.fillText('1200', boardX + 230, boardY - 12);
+
+  // ── Right panel: text ──
+  const tx = 430;
+
+  // Title
+  ctx.save();
+  ctx.shadowColor = GREEN;
+  ctx.shadowBlur = 40;
+  ctx.fillStyle = GREEN;
+  ctx.font = 'bold 88px "Arial Black", Arial, sans-serif';
+  ctx.letterSpacing = '-2px';
+  ctx.fillText('SNAKE', tx, 190);
+  ctx.restore();
+
+  ctx.fillStyle = WHITE;
+  ctx.font = 'bold 88px "Arial Black", Arial, sans-serif';
+  ctx.fillText('GAME', tx, 285);
+
+  // Tagline
+  ctx.fillStyle = SUBTEXT;
+  ctx.font = '22px Arial, sans-serif';
+  ctx.fillText('Classic arcade · Modern feel', tx, 330);
+
+  // Feature pills
+  const features = ['⚡ Fast-paced', '🏆 High scores', '🎮 Easy controls'];
+  features.forEach((f, i) => {
+    const px2 = tx + i * 178, py2 = 366;
+    ctx.fillStyle = '#ffffff0f';
+    roundRect(ctx, px2, py2, 162, 36, 18);
+    ctx.fill();
+    ctx.strokeStyle = GREEN + '44';
+    ctx.lineWidth = 1;
+    roundRect(ctx, px2, py2, 162, 36, 18);
+    ctx.stroke();
+    ctx.fillStyle = WHITE;
+    ctx.font = '14px Arial, sans-serif';
+    ctx.fillText(f, px2 + 14, py2 + 23);
+  });
+
+  // Bottom accent line
+  ctx.save();
+  const lg = ctx.createLinearGradient(tx, 430, tx + 560, 430);
+  lg.addColorStop(0, GREEN);
+  lg.addColorStop(1, '#39FF1400');
+  ctx.strokeStyle = lg;
+  ctx.lineWidth = 2;
+  ctx.shadowColor = GREEN;
+  ctx.shadowBlur = 8;
+  ctx.beginPath(); ctx.moveTo(tx, 430); ctx.lineTo(tx + 560, 430); ctx.stroke();
+  ctx.restore();
+
+  // ── Particles / sparkles ──
+  const sparks = [[390,60],[560,420],[700,90],[820,380],[960,140],[480,460]];
+  sparks.forEach(([sx, sy]) => {
+    ctx.save();
+    ctx.strokeStyle = GREEN + 'aa';
+    ctx.lineWidth = 1.5;
+    ctx.shadowColor = GREEN;
+    ctx.shadowBlur = 6;
+    [-1,1].forEach(d => {
+      ctx.beginPath(); ctx.moveTo(sx, sy - 7 * d); ctx.lineTo(sx, sy + 7 * d); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(sx - 7 * d, sy); ctx.lineTo(sx + 7 * d, sy); ctx.stroke();
+    });
+    ctx.restore();
+  });
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function download() {
+  const a = document.createElement('a');
+  a.download = 'feature-graphic-1024x500.png';
+  a.href = canvas.toDataURL('image/png');
+  a.click();
+}
+
+draw();
+</script>
+</body>
+</html>
