@@ -23,7 +23,8 @@ export interface Skin {
   headColor: string;
   eyeColor: string;
   emoji: string;
-  unlockScore: number;
+  price: number; // coins; 0 = free
+  season?: { label: string; months: number[] }; // shown only in these months (1-12)
 }
 
 export interface LeaderboardEntry {

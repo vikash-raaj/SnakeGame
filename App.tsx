@@ -5,14 +5,21 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import HomeScreen from './src/screens/HomeScreen';
 import GameScreen from './src/screens/GameScreen';
-import SkinsScreen from './src/screens/SkinsScreen';
+import ShopScreen from './src/screens/ShopScreen';
+import MissionsScreen from './src/screens/MissionsScreen';
+import SettingsScreen from './src/screens/SettingsScreen';
 import LeaderboardScreen from './src/screens/LeaderboardScreen';
+import ArenaScreen from './src/screens/ArenaScreen';
+import { ProgressProvider } from './src/progress/store';
 
 export type RootStackParamList = {
   Home: undefined;
   Game: undefined;
-  Skins: undefined;
+  Shop: undefined;
+  Missions: undefined;
+  Settings: undefined;
   Leaderboard: undefined;
+  Arena: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -21,14 +28,19 @@ export default function App() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <NavigationContainer>
-          <Stack.Navigator screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="Home" component={HomeScreen} />
-            <Stack.Screen name="Game" component={GameScreen} />
-            <Stack.Screen name="Skins" component={SkinsScreen} />
-            <Stack.Screen name="Leaderboard" component={LeaderboardScreen} />
-          </Stack.Navigator>
-        </NavigationContainer>
+        <ProgressProvider>
+          <NavigationContainer>
+            <Stack.Navigator screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="Home" component={HomeScreen} />
+              <Stack.Screen name="Arena" component={ArenaScreen} />
+              <Stack.Screen name="Game" component={GameScreen} />
+              <Stack.Screen name="Shop" component={ShopScreen} />
+              <Stack.Screen name="Missions" component={MissionsScreen} />
+              <Stack.Screen name="Settings" component={SettingsScreen} />
+              <Stack.Screen name="Leaderboard" component={LeaderboardScreen} />
+            </Stack.Navigator>
+          </NavigationContainer>
+        </ProgressProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

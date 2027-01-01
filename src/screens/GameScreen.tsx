@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -15,6 +15,8 @@ import GameBoard from '../components/GameBoard';
 import { COLORS, SKINS, POWER_UP_CONFIG } from '../utils/constants';
 import { getSelectedSkin, saveScore, getHighScore } from '../utils/storage';
 import { Skin } from '../utils/types';
+import { useProgress } from '../progress/store';
+import { playFx } from '../feedback';
 
 type Props = {
   navigation: NativeStackNavigationProp<RootStackParamList, 'Game'>;
@@ -35,7 +37,9 @@ export default function GameScreen({ navigation }: Props) {
     changeDirection,
   } = useGameLogic();
 
+  const { recordRun } = useProgress();
   const [skin, setSkin] = useState<Skin>(SKINS[0]);
+  const lastScoreRef = useRef(0);
   const [showGameOver, setShowGameOver] = useState(false);
   const [savedScore, setSavedScore] = useState(false);
 
@@ -52,13 +56,30 @@ export default function GameScreen({ navigation }: Props) {
     if (gameState === 'GAME_OVER' && !savedScore) {
       setSavedScore(true);
       setShowGameOver(true);
+      playFx('death');
       if (score > 0) {
         saveScore({ score, skinId: skin.id, date: new Date().toLocaleDateString() });
       }
+      recordRun({
+        mode: 'classic',
+        length: score,
+        kills: 0,
+        bossKills: 0,
+        orbsEaten: score / 10,
+        boostSeconds: 0,
+        survivalSeconds: 0,
+      });
     }
   }, [gameState, score, skin.id, savedScore]);
 
+  // Little "munch" sound each time the classic snake eats.
+  useEffect(() => {
+    if (score > lastScoreRef.current) playFx('eat');
+    lastScoreRef.current = score;
+  }, [score]);
+
   const handleStart = useCallback(() => {
+    lastScoreRef.current = 0;
     setSavedScore(false);
     setShowGameOver(false);
     startGame();
