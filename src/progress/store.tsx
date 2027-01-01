@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SKINS } from '../utils/constants';
 import { getHighScore } from '../utils/storage';
 import { setFeedbackSettings } from '../feedback';
+import { FACES, BACKGROUNDS } from './cosmetics';
 import {
   ACHIEVEMENTS,
   Achievement,
@@ -37,6 +38,10 @@ export interface Progress {
   missions: { date: string; progress: Record<string, number>; claimed: string[] };
   achievements: string[]; // unlocked ids
   achievementsClaimed: string[];
+  ownedFaces: string[];
+  equippedFace: string;
+  ownedBackgrounds: string[];
+  equippedBackground: string;
   settings: Settings;
   tutorialSeen: boolean;
 }
@@ -63,6 +68,10 @@ function freshProgress(legacyHighScore: number): Progress {
     missions: { date: '', progress: {}, claimed: [] },
     achievements: [],
     achievementsClaimed: [],
+    ownedFaces: ['googly'],
+    equippedFace: 'googly',
+    ownedBackgrounds: ['checker'],
+    equippedBackground: 'checker',
     settings: DEFAULT_SETTINGS,
     tutorialSeen: false,
   };
@@ -90,6 +99,10 @@ interface ProgressContextValue {
   updateSettings: (patch: Partial<Settings>) => void;
   markTutorialSeen: () => void;
   replayTutorial: () => void;
+  buyFace: (id: string) => boolean;
+  buyBackground: (id: string) => boolean;
+  equipFace: (id: string) => void;
+  equipBackground: (id: string) => void;
   resetProgress: () => void;
 }
 
@@ -118,6 +131,9 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
       }
       if (!loaded) {
         loaded = freshProgress(await getHighScore());
+      } else {
+        // Older saves lack the wardrobe fields; fill them with defaults.
+        loaded = { ...freshProgress(0), ...loaded, settings: { ...DEFAULT_SETTINGS, ...loaded.settings } };
       }
       const rolled = rolloverMissions(loaded, dateKey());
       stateRef.current = rolled;
@@ -266,6 +282,32 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
       markTutorialSeen: () => {
         const s = stateRef.current!;
         if (!s.tutorialSeen) commit({ ...s, tutorialSeen: true });
+      },
+
+      buyFace: (id) => {
+        const s = stateRef.current!;
+        const face = FACES.find((f) => f.id === id);
+        if (!face || s.ownedFaces.includes(id) || s.coins < face.price) return false;
+        commit({ ...s, coins: s.coins - face.price, ownedFaces: [...s.ownedFaces, id] });
+        return true;
+      },
+
+      buyBackground: (id) => {
+        const s = stateRef.current!;
+        const bg = BACKGROUNDS.find((b) => b.id === id);
+        if (!bg || s.ownedBackgrounds.includes(id) || s.coins < bg.price) return false;
+        commit({ ...s, coins: s.coins - bg.price, ownedBackgrounds: [...s.ownedBackgrounds, id] });
+        return true;
+      },
+
+      equipFace: (id) => {
+        const s = stateRef.current!;
+        if (s.ownedFaces.includes(id)) commit({ ...s, equippedFace: id });
+      },
+
+      equipBackground: (id) => {
+        const s = stateRef.current!;
+        if (s.ownedBackgrounds.includes(id)) commit({ ...s, equippedBackground: id });
       },
 
       replayTutorial: () => {

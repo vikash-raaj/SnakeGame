@@ -94,7 +94,7 @@ export default function HomeScreen({ navigation }: Props) {
 
         {/* Menu grid */}
         <View style={styles.grid}>
-          <MenuBtn label="🛍️ Shop" onPress={() => navigation.navigate('Shop')} />
+          <MenuBtn label="👕 Wardrobe" onPress={() => navigation.navigate('Wardrobe')} />
           <MenuBtn
             label="🎯 Missions"
             onPress={() => navigation.navigate('Missions')}

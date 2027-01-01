@@ -35,6 +35,7 @@ export interface Orb {
   y: number;
   value: number;
   color: string;
+  kind: 'food' | 'coin'; // coins are drops from snakes and boost pellets
 }
 
 export interface FeedItem {
@@ -90,8 +91,8 @@ const BASE_SPEED = 120;
 const BOOST_SPEED = 210;
 const BOSS_SPEED_MULT = 0.85;
 const TURN_RATE = 3.8; // radians per second
-const MIN_BOOST_MASS = 12;
-const BOOST_DROP_EVERY = 0.25; // seconds between boss-pellet drops
+const MIN_BOOST_MASS = 6; // boost works from the starting length, but never below this
+const BOOST_DROP_EVERY = 0.5; // seconds between boost-pellet drops (1 mass per drop)
 const BOSS_MASS = 180;
 const ORB_TARGET = 420;
 const ORB_MAX = 1200;
@@ -297,13 +298,14 @@ export class ArenaWorld {
 
   // ----- setup -----
 
-  private makeOrb(x: number, y: number, value: number): Orb {
+  private makeOrb(x: number, y: number, value: number, kind: Orb['kind'] = 'food'): Orb {
     return {
       id: this.nextId++,
       x,
       y,
       value,
       color: ORB_COLORS[Math.floor(Math.random() * ORB_COLORS.length)],
+      kind,
     };
   }
 
@@ -407,7 +409,7 @@ export class ArenaWorld {
         s.boostAcc = 0;
         s.mass -= this.opts.boostCostMult;
         const tail = s.body[s.body.length - 1] ?? s.head;
-        this.orbs.push(this.makeOrb(tail.x + rnd(-4, 4), tail.y + rnd(-4, 4), 0.8));
+        this.orbs.push(this.makeOrb(tail.x + rnd(-4, 4), tail.y + rnd(-4, 4), 0.8, 'coin'));
       }
     }
 
@@ -486,7 +488,7 @@ export class ArenaWorld {
     const each = Math.max(1, s.mass / drops);
     for (let i = 0; i < s.body.length; i += 2) {
       const p = s.body[i];
-      this.orbs.push(this.makeOrb(p.x + rnd(-6, 6), p.y + rnd(-6, 6), each));
+      this.orbs.push(this.makeOrb(p.x + rnd(-6, 6), p.y + rnd(-6, 6), each, 'coin'));
     }
 
     if (s.isBoss) {
