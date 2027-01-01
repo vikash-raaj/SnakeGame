@@ -5,7 +5,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import HomeScreen from './src/screens/HomeScreen';
 import GameScreen from './src/screens/GameScreen';
-import ShopScreen from './src/screens/ShopScreen';
+import WardrobeScreen from './src/screens/WardrobeScreen';
 import MissionsScreen from './src/screens/MissionsScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
 import LeaderboardScreen from './src/screens/LeaderboardScreen';
@@ -15,7 +15,7 @@ import { ProgressProvider } from './src/progress/store';
 export type RootStackParamList = {
   Home: undefined;
   Game: undefined;
-  Shop: undefined;
+  Wardrobe: undefined;
   Missions: undefined;
   Settings: undefined;
   Leaderboard: undefined;
@@ -34,7 +34,7 @@ export default function App() {
               <Stack.Screen name="Home" component={HomeScreen} />
               <Stack.Screen name="Arena" component={ArenaScreen} />
               <Stack.Screen name="Game" component={GameScreen} />
-              <Stack.Screen name="Shop" component={ShopScreen} />
+              <Stack.Screen name="Wardrobe" component={WardrobeScreen} />
               <Stack.Screen name="Missions" component={MissionsScreen} />
               <Stack.Screen name="Settings" component={SettingsScreen} />
               <Stack.Screen name="Leaderboard" component={LeaderboardScreen} />

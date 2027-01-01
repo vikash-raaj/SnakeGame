@@ -25,6 +25,8 @@ export interface Skin {
   emoji: string;
   price: number; // coins; 0 = free
   season?: { label: string; months: number[] }; // shown only in these months (1-12)
+  pattern?: 'solid' | 'ribbed' | 'striped'; // body texture
+  accent?: string; // second colour for striped bodies
 }
 
 export interface LeaderboardEntry {
